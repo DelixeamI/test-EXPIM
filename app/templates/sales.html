@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Продажи{% endblock %}
+
+{% block content %}
+<div class="page-head"><h1>Продажи</h1></div>
+
+{% if added %}<div class="alert alert-ok">Продажа добавлена, себестоимость рассчитана по FIFO.</div>{% endif %}
+
+<section class="card">
+  <h2>Новая продажа</h2>
+  <form method="post" action="/sales" class="form-row">
+    <label>Товар
+      <select name="product_id" required>
+        <option value="">—</option>
+        {% for p in products %}
+        <option value="{{ p.id }}" {{ 'selected' if form.product_id == p.id|string }}>{{ p.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Площадка
+      <select name="marketplace_id" required>
+        <option value="">—</option>
+        {% for m in marketplaces %}
+        <option value="{{ m.id }}" {{ 'selected' if form.marketplace_id == m.id|string }}>{{ m.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Дата продажи <input type="date" name="sale_date" value="{{ form.sale_date }}" required></label>
+    <label>Количество, шт. <input type="number" name="qty" min="1" step="1" value="{{ form.qty }}" required></label>
+    <label>Цена за шт., ₽ <input type="text" name="unit_price" inputmode="decimal" value="{{ form.unit_price }}" required></label>
+    <button type="submit">Добавить</button>
+  </form>
+  <p class="hint">Продажа больше остатка на дату продажи не сохраняется.</p>
+</section>
+
+<section class="card">
+  <h2>Продажи</h2>
+  <table class="data">
+    <thead>
+      <tr><th>Дата</th><th>Площадка</th><th>ID на площадке</th><th>Товар</th><th class="num">Кол-во, шт.</th>
+          <th class="num">Возвращено, шт.</th><th class="num">Цена</th>
+          <th class="num">Сумма продажи</th><th class="num">Себестоимость FIFO</th></tr>
+    </thead>
+    <tbody>
+      {% for s in sales %}
+      <tr class="{{ 'highlight' if s.id == added }}">
+        <td>{{ s.sale_date|ddmmyyyy }}</td><td>{{ s.marketplace_name }}</td>
+        <td class="muted">{{ s.external_id or "ручной ввод" }}</td><td>{{ s.product_name }}</td>
+        <td class="num">{{ s.qty }}</td><td class="num">{{ s.qty_returned or "" }}</td><td class="num">{{ s.unit_price|rub }}</td>
+        <td class="num">{{ s.revenue|rub }}</td><td class="num">{{ s.cogs|rub }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

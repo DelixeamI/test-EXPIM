@@ -1,0 +1,14 @@
+{
+  "_comment": "Имитация ответа API площадок: первая загрузка за 08.12–09.12.2026. Суммы в рублях. sku — ID товара на площадке, sale_id у возврата — внешний ID продажи.",
+  "marketplaces": {
+    "ozon": [
+      {"type": "return", "id": "OZ-R-1001", "date": "2026-12-09", "sale_id": "OZ-S-0001", "qty": 1},
+      {"type": "sale", "id": "OZ-S-9001", "date": "2026-12-09", "sku": "OZ-X-9999", "qty": 1, "price": 999}
+    ],
+    "wb": [
+      {"type": "sale", "id": "WB-S-1001", "date": "2026-12-08", "sku": "WB-B-0001", "qty": 1, "price": 1300},
+      {"type": "expense", "id": "WB-E-1001", "date": "2026-12-08", "sku": "WB-B-0001", "expense_type": "commission", "amount": 195},
+      {"type": "expense", "id": "WB-E-1002", "date": "2026-12-08", "sku": "WB-B-0001", "expense_type": "logistics", "amount": 60}
+    ]
+  }
+}

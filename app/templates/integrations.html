@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Интеграции{% endblock %}
+
+{% block content %}
+<div class="page-head"><h1>Интеграции с площадками <span class="muted">· имитация API</span></h1></div>
+
+{% if stats %}
+<div class="alert alert-ok">
+  Пакет «{{ stats.batch }}»: новых событий {{ stats.new }}, изменённых {{ stats.changed }},
+  без изменений {{ stats.unchanged }}. Нормализовано {{ stats.processed }}, с ошибкой {{ stats.errors }}.
+</div>
+{% endif %}
+
+<section class="card">
+  <h2>Загрузка</h2>
+  <p class="hint">
+    Каждый файл в <code>data/mock_api/</code> — ответ API Ozon и WB за окно дат. События сохраняются в сырой слой
+    по ключу «площадка + тип + внешний ID»: повторная загрузка не создаёт дублей, изменённое площадкой
+    событие обновляет операцию и пересчитывает FIFO. Событие с несопоставленным товаром не теряется,
+    а ждёт с ошибкой.
+  </p>
+  <div class="form-row">
+    {% for b in batches %}
+    <form method="post" action="/integrations/import">
+      <input type="hidden" name="batch" value="{{ b }}">
+      <button type="submit">Загрузить {{ b }}</button>
+    </form>
+    {% endfor %}
+  </div>
+</section>
+
+<div class="grid-2">
+  <section class="card">
+    <h2>Сырые события</h2>
+    {% if events %}
+    <table class="data compact">
+      <thead><tr><th>Площадка</th><th>Тип</th><th>Внешний ID</th><th>Дата</th><th>Статус</th></tr></thead>
+      <tbody>
+        {% for e in events %}
+        <tr>
+          <td>{{ e.marketplace_name }}</td><td>{{ e.event_type }}</td><td>{{ e.external_id }}</td>
+          <td>{{ e.event_date|ddmmyyyy }}</td>
+          <td class="{{ 'neg' if e.error }}">{{ e.error if e.error else ('обработано' if e.processed_at else 'ожидает') }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="muted">Загрузок ещё не было.</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Соответствие ID товаров</h2>
+    <table class="data compact">
+      <thead><tr><th>Товар</th><th>Площадка</th><th>ID на площадке</th></tr></thead>
+      <tbody>
+        {% for x in external_ids %}
+        <tr><td>{{ x.product_name }}</td><td>{{ x.marketplace_name }}</td><td>{{ x.external_id }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+</div>
+{% endblock %}

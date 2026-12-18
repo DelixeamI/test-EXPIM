@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Поступления{% endblock %}
+
+{% block content %}
+<div class="page-head"><h1>Поступления</h1></div>
+
+{% if added %}<div class="alert alert-ok">Партия добавлена, себестоимость продаж пересчитана по FIFO.</div>{% endif %}
+
+<section class="card">
+  <h2>Новая партия</h2>
+  <form method="post" action="/purchases" class="form-row">
+    <label>Товар
+      <select name="product_id" required>
+        <option value="">—</option>
+        {% for p in products %}
+        <option value="{{ p.id }}" {{ 'selected' if form.product_id == p.id|string }}>{{ p.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Дата поступления <input type="date" name="purchase_date" value="{{ form.purchase_date }}" required></label>
+    <label>Количество, шт. <input type="number" name="qty" min="1" step="1" value="{{ form.qty }}" required></label>
+    <label>Цена закупки за шт., ₽ <input type="text" name="unit_cost" inputmode="decimal" value="{{ form.unit_cost }}" required></label>
+    <button type="submit">Добавить</button>
+  </form>
+  <p class="hint">Партию можно добавить задним числом: себестоимость уже проведённых продаж пересчитается.</p>
+</section>
+
+<section class="card">
+  <h2>Партии</h2>
+  <table class="data">
+    <thead>
+      <tr><th>Дата</th><th>Товар</th><th class="num">Поступило, шт.</th><th class="num">Осталось, шт.</th>
+          <th class="num">Цена закупки</th><th class="num">Сумма партии</th></tr>
+    </thead>
+    <tbody>
+      {% for p in purchases %}
+      <tr class="{{ 'highlight' if p.id == added }}">
+        <td>{{ p.purchase_date|ddmmyyyy }}</td><td>{{ p.product_name }}</td>
+        <td class="num">{{ p.qty }}</td><td class="num">{{ p.qty_left }}</td>
+        <td class="num">{{ p.unit_cost|rub }}</td><td class="num">{{ p.total|rub }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

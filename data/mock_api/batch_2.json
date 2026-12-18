@@ -1,0 +1,15 @@
+{
+  "_comment": "Имитация следующей загрузки за окно 08.12–10.12.2026: те же операции (повтор не должен создавать дублей), комиссия WB-E-1001 исправлена площадкой задним числом (195 -> 180), новая продажа OZ-S-1002.",
+  "marketplaces": {
+    "ozon": [
+      {"type": "return", "id": "OZ-R-1001", "date": "2026-12-09", "sale_id": "OZ-S-0001", "qty": 1},
+      {"type": "sale", "id": "OZ-S-9001", "date": "2026-12-09", "sku": "OZ-X-9999", "qty": 1, "price": 999},
+      {"type": "sale", "id": "OZ-S-1002", "date": "2026-12-10", "sku": "OZ-A-0001", "qty": 2, "price": 1500}
+    ],
+    "wb": [
+      {"type": "sale", "id": "WB-S-1001", "date": "2026-12-08", "sku": "WB-B-0001", "qty": 1, "price": 1300},
+      {"type": "expense", "id": "WB-E-1001", "date": "2026-12-08", "sku": "WB-B-0001", "expense_type": "commission", "amount": 180},
+      {"type": "expense", "id": "WB-E-1002", "date": "2026-12-08", "sku": "WB-B-0001", "expense_type": "logistics", "amount": 60}
+    ]
+  }
+}

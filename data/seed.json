@@ -1,0 +1,26 @@
+{
+  "_comment": "Тестовые данные из задания. Суммы в рублях. Внешние ID товаров и операций площадок условные. У расходов в задании нет даты: им присвоена дата продажи соответствующей связки.",
+  "marketplaces": [
+    {"code": "ozon", "name": "Ozon"},
+    {"code": "wb", "name": "Wildberries"}
+  ],
+  "products": [
+    {"sku": "A", "name": "Товар А", "external_ids": {"ozon": ["OZ-A-0001"], "wb": ["WB-A-0001"]}},
+    {"sku": "B", "name": "Товар Б", "external_ids": {"ozon": ["OZ-B-0001"], "wb": ["WB-B-0001"]}}
+  ],
+  "purchases": [
+    {"date": "2026-12-01", "sku": "A", "qty": 1, "unit_cost": 800},
+    {"date": "2026-12-03", "sku": "A", "qty": 3, "unit_cost": 1000},
+    {"date": "2026-12-04", "sku": "B", "qty": 5, "unit_cost": 600}
+  ],
+  "sales": [
+    {"date": "2026-12-05", "marketplace": "ozon", "sku": "A", "qty": 2, "unit_price": 1500, "external_id": "OZ-S-0001"},
+    {"date": "2026-12-06", "marketplace": "wb", "sku": "A", "qty": 1, "unit_price": 1500, "external_id": "WB-S-0001"},
+    {"date": "2026-12-07", "marketplace": "ozon", "sku": "B", "qty": 2, "unit_price": 1200, "external_id": "OZ-S-0002"}
+  ],
+  "expenses": [
+    {"date": "2026-12-05", "marketplace": "ozon", "sku": "A", "commission": 300, "logistics": 100, "ads": 150},
+    {"date": "2026-12-06", "marketplace": "wb", "sku": "A", "commission": 150, "logistics": 50, "ads": 100},
+    {"date": "2026-12-07", "marketplace": "ozon", "sku": "B", "commission": 240, "logistics": 120, "ads": 80}
+  ]
+}

@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block title %}Сводка{% endblock %}
+
+{% block content %}
+{% set df = report.date_from|ddmmyyyy %}{% set dt = report.date_to|ddmmyyyy %}
+{% set period %}{% if df and dt %}{{ df }} — {{ dt }}{% elif df %}с {{ df }}{% elif dt %}по {{ dt }}{% else %}весь период{% endif %}{% endset %}
+
+<div class="page-head">
+  <h1>Сводка <span class="muted">· {{ period }}</span></h1>
+  <form class="filter" method="get" action="/">
+    <label>С <input type="date" name="date_from" value="{{ input_from }}"></label>
+    <label>По <input type="date" name="date_to" value="{{ input_to }}"></label>
+    <input type="hidden" name="group" value="{{ group }}">
+    <button type="submit">Показать</button>
+    <a href="/" class="btn-link">Сбросить</a>
+  </form>
+</div>
+
+<p class="hint">Нажмите на любой показатель, чтобы увидеть операции, из которых он сложился.</p>
+
+{% set t = report.total %}
+<section class="kpis">
+  <button class="kpi" data-metric="revenue" data-title="Выручка · {{ period }}">
+    <span class="kpi-label">Выручка</span><span class="kpi-value">{{ t.revenue|rub }}</span>
+  </button>
+  <button class="kpi" data-metric="profit" data-title="Прибыль · {{ period }}">
+    <span class="kpi-label">Прибыль</span>
+    <span class="kpi-value {{ 'neg' if t.profit < 0 }}">{{ t.profit|rub }}</span>
+  </button>
+  <button class="kpi" data-metric="profit" data-title="Маржинальность · {{ period }}">
+    <span class="kpi-label">Маржинальность</span>
+    <span class="kpi-value {{ 'neg' if t.profit < 0 }}">{{ t.margin|pct }}</span>
+  </button>
+  <button class="kpi" data-metric="expenses" data-title="Расходы площадок · {{ period }}">
+    <span class="kpi-label">Расходы площадок</span><span class="kpi-value">{{ t.expenses|rub }}</span>
+  </button>
+  <button class="kpi" data-metric="cogs" data-title="Себестоимость FIFO · {{ period }}">
+    <span class="kpi-label">Себестоимость FIFO</span><span class="kpi-value">{{ t.cogs|rub }}</span>
+  </button>
+  <button class="kpi" data-metric="stock" data-title="Остатки на {{ report.date_to|ddmmyyyy or 'текущий момент' }}">
+    <span class="kpi-label">Остатки по себестоимости</span><span class="kpi-value">{{ report.stock_value|rub }}</span>
+  </button>
+</section>
+
+<section class="card">
+  {% set show_product = group in ("pair", "product") %}
+  {% set show_marketplace = group in ("pair", "marketplace") %}
+  <div class="card-head">
+    <h2>Показатели</h2>
+    <nav class="segmented" aria-label="Разрез">
+      {% for key, title in groupings.items() %}
+      <a href="/?{{ {'group': key, 'date_from': date_from, 'date_to': date_to}|urlencode }}"
+         class="{{ 'active' if key == group }}">{{ title }}</a>
+      {% endfor %}
+    </nav>
+  </div>
+  {% if rows %}
+  <table class="data sortable" id="pairs">
+    <thead>
+      <tr>
+        {% if show_product %}<th data-sort="text">Товар</th>{% endif %}
+        {% if show_marketplace %}<th data-sort="text">Площадка</th>{% endif %}
+        <th data-sort="num" class="num">Продано, шт.</th>
+        <th data-sort="num" class="num">Возвраты</th>
+        <th data-sort="num" class="num" title="За вычетом возвратов">Выручка</th>
+        <th data-sort="num" class="num">Себестоимость FIFO</th>
+        <th data-sort="num" class="num">Расходы</th>
+        <th data-sort="num" class="num">Прибыль</th>
+        <th data-sort="num" class="num">Маржа</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}{% set f = r.figures %}
+      {% set label = [r.product_name, r.marketplace_name, period]|select|join(" · ") %}
+      <tr {% if r.product_id is not none %}data-product="{{ r.product_id }}"{% endif %}
+          {% if r.marketplace_id is not none %}data-marketplace="{{ r.marketplace_id }}"{% endif %}>
+        {% if show_product %}<td data-value="{{ r.product_name }}">{{ r.product_name }}</td>{% endif %}
+        {% if show_marketplace %}<td data-value="{{ r.marketplace_name }}">{{ r.marketplace_name }}</td>{% endif %}
+        <td class="num" data-value="{{ f.qty_sold }}">{{ f.qty_sold }}</td>
+        <td class="num drill" data-value="{{ f.returns }}" data-metric="returns" data-title="Возвраты · {{ label }}">{{ f.returns|rub }}{% if f.qty_returned %} <span class="muted">({{ f.qty_returned }} шт.)</span>{% endif %}</td>
+        <td class="num drill" data-value="{{ f.revenue }}" data-metric="revenue" data-title="Выручка · {{ label }}">{{ f.revenue|rub }}</td>
+        <td class="num drill" data-value="{{ f.cogs }}" data-metric="cogs" data-title="Себестоимость · {{ label }}">{{ f.cogs|rub }}</td>
+        <td class="num drill" data-value="{{ f.expenses }}" data-metric="expenses" data-title="Расходы · {{ label }}">{{ f.expenses|rub }}</td>
+        <td class="num drill {{ 'neg' if f.profit < 0 }}" data-value="{{ f.profit }}" data-metric="profit" data-title="Прибыль · {{ label }}">{{ f.profit|rub }}</td>
+        <td class="num drill {{ 'neg' if f.profit < 0 }}" data-value="{{ f.margin if f.margin is not none else -1e9 }}" data-metric="profit" data-title="Маржа · {{ label }}">{{ f.margin|pct }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr>
+        <td colspan="{{ 2 if group == 'pair' else 1 }}">Итого</td>
+        <td class="num">{{ t.qty_sold }}</td>
+        <td class="num drill" data-metric="returns" data-title="Возвраты · {{ period }}">{{ t.returns|rub }}</td>
+        <td class="num drill" data-metric="revenue" data-title="Выручка · {{ period }}">{{ t.revenue|rub }}</td>
+        <td class="num drill" data-metric="cogs" data-title="Себестоимость · {{ period }}">{{ t.cogs|rub }}</td>
+        <td class="num drill" data-metric="expenses" data-title="Расходы · {{ period }}">{{ t.expenses|rub }}</td>
+        <td class="num drill {{ 'neg' if t.profit < 0 }}" data-metric="profit" data-title="Прибыль · {{ period }}">{{ t.profit|rub }}</td>
+        <td class="num drill {{ 'neg' if t.profit < 0 }}" data-metric="profit" data-title="Маржа · {{ period }}">{{ t.margin|pct }}</td>
+      </tr>
+    </tfoot>
+  </table>
+  {% else %}
+  <p class="muted">За период нет продаж и расходов.</p>
+  {% endif %}
+</section>
+
+<div class="grid-2">
+  <section class="card">
+    <h2>Расходы по видам и площадкам</h2>
+    {% if expenses %}
+    <div class="chart-box"><canvas id="expenses-chart" aria-label="Расходы по видам и площадкам"></canvas></div>
+    <table class="data compact">
+      <thead>
+        <tr>
+          <th>Площадка</th>
+          {% for label in expense_labels.values() %}<th class="num">{{ label }}</th>{% endfor %}
+          <th class="num">Всего</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for e in expenses %}
+        <tr>
+          <td>{{ e.marketplace }}</td>
+          {% for key in expense_labels %}<td class="num">{{ e[key]|rub }}</td>{% endfor %}
+          <td class="num">{{ e.total|rub }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="muted">За период расходов нет.</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Остатки на {{ report.date_to|ddmmyyyy or "текущий момент" }}</h2>
+    <table class="data">
+      <thead><tr><th>Товар</th><th class="num">Количество, шт.</th><th class="num">Стоимость</th></tr></thead>
+      <tbody>
+        {% for s in report.stock %}
+        <tr class="drill" data-product="{{ s.product_id }}" data-metric="stock"
+            data-title="Остаток · {{ s.product_name }} · на {{ report.date_to|ddmmyyyy or 'текущий момент' }}">
+          <td>{{ s.product_name }}</td><td class="num">{{ s.qty }}</td><td class="num">{{ s.value|rub }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr><td>Итого</td><td class="num">{{ report.stock|sum(attribute="qty") }}</td><td class="num">{{ report.stock_value|rub }}</td></tr>
+      </tfoot>
+    </table>
+  </section>
+</div>
+
+<dialog id="details">
+  <div class="dialog-head">
+    <h2 id="details-title"></h2>
+    <button type="button" class="close" aria-label="Закрыть">×</button>
+  </div>
+  <div id="details-body"></div>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.DASHBOARD = {
+    dateFrom: {{ date_from|tojson }},
+    dateTo: {{ date_to|tojson }},
+    chart: {{ chart|tojson }}
+  };
+</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="/static/dashboard.js"></script>
+{% endblock %}
